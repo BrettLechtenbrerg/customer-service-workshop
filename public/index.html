@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Service That Never Closes — Workshop Workbook</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            tsai: {
+              navy: '#0f1b2d',
+              blue: '#1a3a5c',
+              accent: '#2563eb',
+              light: '#e8edf4',
+              gold: '#f59e0b',
+              surface: '#f8fafc',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    * { font-family: 'Inter', sans-serif; }
+    .activity-section { display: none; }
+    .activity-section.active { display: block; }
+    .step-card { transition: all 0.3s ease; }
+    .step-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+    .nav-dot { transition: all 0.3s ease; }
+    .nav-dot.active { background-color: #2563eb; transform: scale(1.3); }
+    .nav-dot.completed { background-color: #22c55e; }
+    .star-btn { transition: all 0.2s ease; cursor: pointer; }
+    .star-btn:hover { transform: scale(1.2); }
+    .star-btn.starred { color: #f59e0b; }
+    .check-item { transition: all 0.15s ease; }
+    .check-item.checked { background-color: #f0fdf4; border-color: #22c55e; }
+    input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); }
+    .progress-fill { transition: width 0.5s ease; }
+    .fade-in { animation: fadeIn 0.4s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @media print {
+      .no-print { display: none !important; }
+      .activity-section { display: block !important; page-break-after: always; }
+    }
+    .calc-result { transition: all 0.3s ease; }
+    .flow-arrow { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="bg-tsai-navy text-white sticky top-0 z-50 shadow-lg no-print">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 bg-tsai-accent rounded-lg flex items-center justify-center font-bold text-sm">TSAI</div>
+        <div class="hidden sm:block">
+          <h1 class="text-sm font-bold leading-tight">Customer Service That Never Closes</h1>
+          <p class="text-[11px] text-blue-300">Workshop Workbook — Total Success AI</p>
+        </div>
+        <h1 class="sm:hidden text-sm font-bold">Workshop Workbook</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] text-blue-300 hidden md:block" id="saveStatus">Auto-saved</span>
+        <button onclick="exportPDF()" class="text-xs bg-tsai-accent hover:bg-blue-700 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          PDF
+        </button>
+        <button onclick="emailResults()" class="text-xs bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          <span class="hidden sm:inline">Email</span>
+        </button>
+      </div>
+    </div>
+    <!-- Progress Bar -->
+    <div class="bg-tsai-blue">
+      <div class="max-w-5xl mx-auto px-4 py-2 flex items-center gap-3">
+        <div class="flex-1 bg-gray-700 rounded-full h-2 overflow-hidden">
+          <div class="progress-fill bg-tsai-accent h-full rounded-full" id="progressBar" style="width: 0%"></div>
+        </div>
+        <span class="text-[11px] text-blue-300 whitespace-nowrap" id="progressText">0% Complete</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== NAVIGATION ==================== -->
+  <nav class="bg-white border-b sticky top-[88px] z-40 no-print shadow-sm">
+    <div class="max-w-5xl mx-auto px-4">
+      <div class="flex items-center gap-1 overflow-x-auto py-2 scrollbar-hide" id="activityNav">
+        <button onclick="goTo('welcome')" class="nav-btn active flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all hover:bg-blue-50" data-section="welcome">
+          <span class="w-5 h-5 rounded-full bg-tsai-accent text-white flex items-center justify-center text-[10px] font-bold">⊛</span>
+          <span class="hidden sm:inline">Start</span>
+        </button>
+        <button onclick="goTo('activity1')" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all hover:bg-blue-50" data-section="activity1">
+          <span class="nav-num w-5 h-5 rounded-full bg-gray-300 text-white flex items-center justify-center text-[10px] font-bold">1</span>
+          <span class="hidden sm:inline">Audit</span>
+        </button>
+        <button onclick="goTo('activity2')" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all hover:bg-blue-50" data-section="activity2">
+          <span class="nav-num w-5 h-5 rounded-full bg-gray-300 text-white flex items-center justify-center text-[10px] font-bold">2</span>
+          <span class="hidden sm:inline">FAQs</span>
+        </button>
+        <button onclick="goTo('activity3')" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all hover:bg-blue-50" data-section="activity3">
+          <span class="nav-num w-5 h-5 rounded-full bg-gray-300 text-white flex items-center justify-center text-[10px] font-bold">3</span>
+          <span class="hidden sm:inline">Flow</span>
+        </button>
+        <button onclick="goTo('activity4')" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all hover:bg-blue-50" data-section="activity4">
+          <span class="nav-num w-5 h-5 rounded-full bg-gray-300 text-white flex items-center justify-center text-[10px] font-bold">4</span>
+          <span class="hidden sm:inline">Escalation</span>
+        </button>
+        <button onclick="goTo('activity5')" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all hover:bg-blue-50" data-section="activity5">
+          <span class="nav-num w-5 h-5 rounded-full bg-gray-300 text-white flex items-center justify-center text-[10px] font-bold">5</span>
+          <span class="hidden sm:inline">Scorecard</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-5xl mx-auto px-4 py-6" id="mainContent">
+
+    <!-- WELCOME SCREEN -->
+    <section id="welcome" class="activity-section active fade-in">
+      <div class="text-center py-8 md:py-12">
+        <div class="w-16 h-16 bg-tsai-accent rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+          <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </div>
+        <h2 class="text-3xl md:text-4xl font-extrabold text-tsai-navy mb-3">Customer Service<br>That Never Closes</h2>
+        <p class="text-gray-500 text-lg mb-2">24/7 AI-Powered Customer Response Automation</p>
+        <p class="text-gray-400 text-sm mb-8">Workshop Workbook — 5 Hands-On Activities</p>
+
+        <!-- Participant Info -->
+        <div class="max-w-md mx-auto bg-white rounded-2xl shadow-md p-6 mb-8 text-left">
+          <h3 class="font-semibold text-tsai-navy mb-4">Your Info</h3>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs text-gray-500 font-medium">Your Name</label>
+              <input type="text" id="participantName" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm mt-1" placeholder="Enter your name" oninput="autoSave()">
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 font-medium">Business Name</label>
+              <input type="text" id="businessName" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm mt-1" placeholder="Enter your business name" oninput="autoSave()">
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 font-medium">Email (for sending your results)</label>
+              <input type="email" id="participantEmail" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm mt-1" placeholder="your@email.com" oninput="autoSave()">
+            </div>
+          </div>
+        </div>
+
+        <!-- Activity Overview Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-w-3xl mx-auto mb-8">
+          <div class="step-card bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-left">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="w-7 h-7 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xs font-bold">1</span>
+              <h4 class="font-semibold text-sm text-tsai-navy">Response Time Audit</h4>
+            </div>
+            <p class="text-xs text-gray-500">Find where leads are falling through the cracks</p>
+            <span class="text-[10px] text-gray-400 mt-2 block">8-10 min</span>
+          </div>
+          <div class="step-card bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-left">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="w-7 h-7 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs font-bold">2</span>
+              <h4 class="font-semibold text-sm text-tsai-navy">The FAQ Goldmine</h4>
+            </div>
+            <p class="text-xs text-gray-500">Turn repetitive questions into automated flows</p>
+            <span class="text-[10px] text-gray-400 mt-2 block">7-8 min</span>
+          </div>
+          <div class="step-card bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-left">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="w-7 h-7 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold">3</span>
+              <h4 class="font-semibold text-sm text-tsai-navy">Conversation Flow</h4>
+            </div>
+            <p class="text-xs text-gray-500">Build your visitor-to-appointment journey</p>
+            <span class="text-[10px] text-gray-400 mt-2 block">8-10 min</span>
+          </div>
+          <div class="step-card bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-left">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="w-7 h-7 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs font-bold">4</span>
+              <h4 class="font-semibold text-sm text-tsai-navy">Escalation Protocol</h4>
+            </div>
+            <p class="text-xs text-gray-500">Define when the bot hands off to a human</p>
+            <span class="text-[10px] text-gray-400 mt-2 block">6-8 min</span>
+          </div>
+          <div class="step-card bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-left sm:col-span-2 lg:col-span-1">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="w-7 h-7 rounded-full bg-green-100 text-green-600 flex items-center justify-center text-xs font-bold">5</span>
+              <h4 class="font-semibold text-sm text-tsai-navy">Success Scorecard</h4>
+            </div>
+            <p class="text-xs text-gray-500">Set baselines, goals, and prove your ROI</p>
+            <span class="text-[10px] text-gray-400 mt-2 block">6-8 min</span>
+          </div>
+        </div>
+
+        <button onclick="goTo('activity1')" class="bg-tsai-accent hover:bg-blue-700 text-white font-semibold px-8 py-3 rounded-xl shadow-md transition-all hover:shadow-lg text-sm">
+          Let's Get Started →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ACTIVITY 1: RESPONSE TIME AUDIT ==================== -->
+    <section id="activity1" class="activity-section fade-in">
+      <div class="mb-6">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg font-bold">1</span>
+          <div>
+            <h2 class="text-xl md:text-2xl font-bold text-tsai-navy">Response Time Audit</h2>
+            <p class="text-xs text-gray-400">8-10 minutes</p>
+          </div>
+        </div>
+        <p class="text-gray-600 text-sm mt-2">How long do your prospects <strong>REALLY</strong> wait for a response?</p>
+      </div>
+
+      <!-- Steps -->
+      <div class="bg-blue-50 rounded-xl p-4 mb-6">
+        <h3 class="text-xs font-bold text-tsai-accent uppercase tracking-wide mb-2">Your Steps</h3>
+        <ol class="text-sm text-gray-600 space-y-1">
+          <li>1. List every channel customers use to contact you</li>
+          <li>2. Estimate your average response time for each</li>
+          <li>3. Calculate your after-hours lead loss</li>
+          <li>4. Flag any response time over 1 hour ⚠️</li>
+        </ol>
+      </div>
+
+      <!-- Response Channels Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-6">
+        <h3 class="font-semibold text-tsai-navy mb-4">Your Response Channels</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-gray-200">
+                <th class="text-left py-2 px-2 text-xs text-gray-500 font-medium">Channel</th>
+                <th class="text-left py-2 px-2 text-xs text-gray-500 font-medium">Avg Response Time</th>
+                <th class="text-center py-2 px-1 text-xs text-gray-500 font-medium w-16">Over 1hr?</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-gray-50">
+                <td class="py-2 px-2 text-gray-700 font-medium">Website contact form</td>
+                <td class="py-2 px-2"><input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" placeholder="e.g., 4 hours" data-field="channel_website" oninput="autoSave()"></td>
+                <td class="py-2 px-1 text-center"><input type="checkbox" class="w-4 h-4 accent-red-500" data-field="flag_website" onchange="autoSave()"></td>
+              </tr>
+              <tr class="border-b border-gray-50">
+                <td class="py-2 px-2 text-gray-700 font-medium">Phone (business hours)</td>
+                <td class="py-2 px-2"><input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" placeholder="e.g., 5 minutes" data-field="channel_phone_biz" oninput="autoSave()"></td>
+                <td class="py-2 px-1 text-center"><input type="checkbox" class="w-4 h-4 accent-red-500" data-field="flag_phone_biz" onchange="autoSave()"></td>
+              </tr>
+              <tr class="border-b border-gray-50">
+                <td class="py-2 px-2 text-gray-700 font-medium">Phone (after hours)</td>
+                <td class="py-2 px-2"><input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" placeholder="e.g., next morning" data-field="channel_phone_after" oninput="autoSave()"></td>
+                <td class="py-2 px-1 text-center"><input type="checkbox" class="w-4 h-4 accent-red-500" data-field="flag_phone_after" onchange="autoSave()"></td>
+              </tr>
+              <tr class="border-b border-gray-50">
+                <td class="py-2 px-2 text-gray-700 font-medium">Social media / DMs</td>
+                <td class="py-2 px-2"><input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" placeholder="e.g., 2-3 hours" data-field="channel_social" oninput="autoSave()"></td>
+                <td class="py-2 px-1 text-center"><input type="checkbox" class="w-4 h-4 accent-red-500" data-field="flag_social" onchange="autoSave()"></td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 text-gray-700 font-medium">Email inquiries</td>
+                <td class="py-2 px-2"><input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" placeholder="e.g., 24 hours" data-field="channel_email" oninput="autoSave()"></td>
+                <td class="py-2 px-1 text-center"><input type="checkbox" class="w-4 h-4 accent-red-500" data-field="flag_email" onchange="autoSave()"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- After-Hours Lead Loss Calculator -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-6">
+        <h3 class="font-semibold text-tsai-navy mb-1">After-Hours Lead Loss Calculator</h3>
+        <p class="text-xs text-gray-400 mb-4">See what slow responses are really costing you</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs text-gray-500 font-medium block mb-1">Inquiries outside business hours / week</label>
+            <input type="number" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="e.g., 15" data-field="calc_inquiries" oninput="calculateLoss(); autoSave()">
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 font-medium block mb-1">% that go cold before you respond</label>
+            <div class="relative">
+              <input type="number" min="0" max="100" class="w-full border border-gray-200 rounded-lg px-3 py-2 pr-8 text-sm" placeholder="e.g., 60" data-field="calc_cold_pct" oninput="calculateLoss(); autoSave()">
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">%</span>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 font-medium block mb-1">Average value of a new customer</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+              <input type="number" class="w-full border border-gray-200 rounded-lg pl-7 pr-3 py-2 text-sm" placeholder="e.g., 500" data-field="calc_value" oninput="calculateLoss(); autoSave()">
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 font-medium block mb-1">Estimated monthly revenue lost</label>
+            <div class="calc-result bg-red-50 border-2 border-red-200 rounded-lg px-4 py-2 text-center">
+              <span class="text-2xl font-bold text-red-600" id="revenueResult">$—</span>
+              <p class="text-[10px] text-red-400">per month</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+        <p class="text-sm text-green-800 font-medium">✅ <strong>Outcome:</strong> Know exactly where leads are falling through the cracks.</p>
+      </div>
+
+      <div class="flex justify-between">
+        <button onclick="goTo('welcome')" class="text-sm text-gray-400 hover:text-gray-600 transition-colors">← Back</button>
+        <button onclick="goTo('activity2')" class="bg-tsai-accent hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-all text-sm">
+          Activity 2: FAQ Goldmine →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ACTIVITY 2: THE FAQ GOLDMINE ==================== -->
+    <section id="activity2" class="activity-section fade-in">
+      <div class="mb-6">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg font-bold">2</span>
+          <div>
+            <h2 class="text-xl md:text-2xl font-bold text-tsai-navy">The FAQ Goldmine</h2>
+            <p class="text-xs text-gray-400">7-8 minutes</p>
+          </div>
+        </div>
+        <p class="text-gray-600 text-sm mt-2">What questions do you answer <strong>over and over again?</strong></p>
+      </div>
+
+      <div class="bg-blue-50 rounded-xl p-4 mb-6">
+        <h3 class="text-xs font-bold text-tsai-accent uppercase tracking-wide mb-2">Your Steps</h3>
+        <ol class="text-sm text-gray-600 space-y-1">
+          <li>1. List the 10 most common questions customers ask</li>
+          <li>2. ⭐ Star the ones that have simple, standard answers</li>
+          <li>3. Starred items become your chatbot's first conversation flows</li>
+        </ol>
+      </div>
+
+      <!-- FAQ List -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-6">
+        <h3 class="font-semibold text-tsai-navy mb-4">Your Top 10 Frequently Asked Questions</h3>
+        <div class="space-y-3" id="faqList">
+          <!-- FAQ items generated by JS -->
+        </div>
+      </div>
+
+      <!-- Pro Tips -->
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
+        <h3 class="text-xs font-bold text-amber-600 uppercase tracking-wide mb-2">💡 Pro Tips</h3>
+        <ul class="text-sm text-amber-800 space-y-1">
+          <li>• <strong>Questions 1–5</strong> = Your chatbot's first flows (automate immediately)</li>
+          <li>• <strong>40%+</strong> of support time is spent on repetitive questions</li>
+          <li>• Include: pricing, hours, location, booking process, what to expect</li>
+        </ul>
+      </div>
+
+      <div class="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+        <p class="text-sm text-green-800 font-medium">✅ <strong>Outcome:</strong> A ready-to-automate list that will save hours every week.</p>
+      </div>
+
+      <div class="flex justify-between">
+        <button onclick="goTo('activity1')" class="text-sm text-gray-400 hover:text-gray-600 transition-colors">← Activity 1</button>
+        <button onclick="goTo('activity3')" class="bg-tsai-accent hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-all text-sm">
+          Activity 3: Conversation Flow →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ACTIVITY 3: CONVERSATION FLOW ==================== -->
+    <section id="activity3" class="activity-section fade-in">
+      <div class="mb-6">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-lg font-bold">3</span>
+          <div>
+            <h2 class="text-xl md:text-2xl font-bold text-tsai-navy">Conversation Flow</h2>
+            <p class="text-xs text-gray-400">8-10 minutes</p>
+          </div>
+        </div>
+        <p class="text-gray-600 text-sm mt-2">What's the <strong>IDEAL</strong> journey from visitor to booked appointment?</p>
+      </div>
+
+      <!-- 4-Step Visual Flow -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-6">
+        <h3 class="font-semibold text-tsai-navy mb-4">The 4-Step Conversation Flow</h3>
+        <div class="flex flex-col sm:flex-row items-stretch gap-2 sm:gap-0">
+          <div class="flex-1 bg-blue-50 rounded-xl p-4 text-center border-2 border-blue-200">
+            <div class="w-8 h-8 rounded-full bg-tsai-accent text-white flex items-center justify-center text-sm font-bold mx-auto mb-2">1</div>
+            <h4 class="font-bold text-tsai-navy text-sm">GREET</h4>
+            <p class="text-xs text-gray-500 mt-1">Welcome message</p>
+          </div>
+          <div class="hidden sm:flex items-center px-1 text-tsai-accent flow-arrow text-xl font-bold">→</div>
+          <div class="sm:hidden flex justify-center text-tsai-accent flow-arrow text-xl font-bold">↓</div>
+          <div class="flex-1 bg-blue-50 rounded-xl p-4 text-center border-2 border-blue-200">
+            <div class="w-8 h-8 rounded-full bg-tsai-accent text-white flex items-center justify-center text-sm font-bold mx-auto mb-2">2</div>
+            <h4 class="font-bold text-tsai-navy text-sm">QUALIFY</h4>
+            <p class="text-xs text-gray-500 mt-1">What do they need?</p>
+          </div>
+          <div class="hidden sm:flex items-center px-1 text-tsai-accent flow-arrow text-xl font-bold">→</div>
+          <div class="sm:hidden flex justify-center text-tsai-accent flow-arrow text-xl font-bold">↓</div>
+          <div class="flex-1 bg-blue-50 rounded-xl p-4 text-center border-2 border-blue-200">
+            <div class="w-8 h-8 rounded-full bg-tsai-accent text-white flex items-center justify-center text-sm font-bold mx-auto mb-2">3</div>
+            <h4 class="font-bold text-tsai-navy text-sm">RESPOND</h4>
+            <p class="text-xs text-gray-500 mt-1">Answer or offer help</p>
+          </div>
+          <div class="hidden sm:flex items-center px-1 text-tsai-accent flow-arrow text-xl font-bold">→</div>
+          <div class="sm:hidden flex justify-center text-tsai-accent flow-arrow text-xl font-bold">↓</div>
+          <div class="flex-1 bg-green-50 rounded-xl p-4 text-center border-2 border-green-300">
+            <div class="w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center text-sm font-bold mx-auto mb-2">4</div>
+            <h4 class="font-bold text-green-700 text-sm">CONVERT</h4>
+            <p class="text-xs text-gray-500 mt-1">Book or capture info</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Write Your Flow -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-6">
+        <h3 class="font-semibold text-tsai-navy mb-4">Write Your Conversation Flow</h3>
+        <div class="space-y-5">
+          <div>
+            <label class="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+              <span class="w-6 h-6 rounded-full bg-tsai-accent text-white flex items-center justify-center text-[10px] font-bold">1</span>
+              Your greeting message
+            </label>
+            <textarea class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm min-h-[80px] resize-y" placeholder='e.g., "Hi there! 👋 Welcome to [Business Name]. I can help you with scheduling, pricing, or any questions. What brings you here today?"' data-field="flow_greeting" oninput="autoSave()"></textarea>
+          </div>
+          <div>
+            <label class="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+              <span class="w-6 h-6 rounded-full bg-tsai-accent text-white flex items-center justify-center text-[10px] font-bold">2</span>
+              Menu options (what can they choose?)
+            </label>
+            <textarea class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm min-h-[80px] resize-y" placeholder='e.g., "1) Schedule an appointment  2) Get pricing info  3) Learn about our services  4) Talk to someone"' data-field="flow_menu" oninput="autoSave()"></textarea>
+          </div>
+          <div>
+            <label class="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+              <span class="w-6 h-6 rounded-full bg-tsai-accent text-white flex items-center justify-center text-[10px] font-bold">3</span>
+              Answer to your #1 FAQ
+            </label>
+            <textarea class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm min-h-[80px] resize-y" placeholder='e.g., "Great question! Our standard pricing starts at $X. Would you like me to schedule a free consultation to discuss your specific needs?"' data-field="flow_faq1" oninput="autoSave()"></textarea>
+          </div>
+          <div>
+            <label class="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+              <span class="w-6 h-6 rounded-full bg-green-500 text-white flex items-center justify-center text-[10px] font-bold">4</span>
+              Your call-to-action
+            </label>
+            <textarea class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm min-h-[80px] resize-y" placeholder='e.g., "I'd love to get you scheduled! What day works best for you this week? You can also book directly here: [booking link]"' data-field="flow_cta" oninput="autoSave()"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+        <p class="text-sm text-green-800 font-medium">✅ <strong>Outcome:</strong> A complete conversation blueprint ready for implementation.</p>
+      </div>
+
+      <div class="flex justify-between">
+        <button onclick="goTo('activity2')" class="text-sm text-gray-400 hover:text-gray-600 transition-colors">← Activity 2</button>
+        <button onclick="goTo('activity4')" class="bg-tsai-accent hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-all text-sm">
+          Activity 4: Escalation Protocol →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ACTIVITY 4: ESCALATION PROTOCOL ==================== -->
+    <section id="activity4" class="activity-section fade-in">
+      <div class="mb-6">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center text-lg font-bold">4</span>
+          <div>
+            <h2 class="text-xl md:text-2xl font-bold text-tsai-navy">Escalation Protocol</h2>
+            <p class="text-xs text-gray-400">6-8 minutes</p>
+          </div>
+        </div>
+        <p class="text-gray-600 text-sm mt-2">When should the chatbot hand off to a <strong>HUMAN?</strong></p>
+      </div>
+
+      <!-- Key Principle -->
+      <div class="bg-purple-50 rounded-xl p-4 mb-6">
+        <h3 class="text-xs font-bold text-purple-600 uppercase tracking-wide mb-2">Key Principle</h3>
+        <ol class="text-sm text-gray-600 space-y-1">
+          <li>1. Not everything should be automated</li>
+          <li>2. Define clear rules for human escalation</li>
+          <li>3. Protect your brand with smart handoffs</li>
+        </ol>
+      </div>
+
+      <!-- Common Escalation Triggers Checklist -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-6">
+        <h3 class="font-semibold text-tsai-navy mb-4">Common Escalation Triggers</h3>
+        <p class="text-xs text-gray-400 mb-3">Check the ones that apply to your business</p>
+        <div class="space-y-2">
+          <label class="check-item flex items-center gap-3 p-3 rounded-lg border border-gray-100 cursor-pointer hover:bg-gray-50 transition-all">
+            <input type="checkbox" class="w-4 h-4 accent-purple-600 shrink-0" data-field="esc_pricing" onchange="toggleCheckItem(this); autoSave()">
+            <span class="text-sm text-gray-700">Complex pricing / custom quotes needed</span>
+          </label>
+          <label class="check-item flex items-center gap-3 p-3 rounded-lg border border-gray-100 cursor-pointer hover:bg-gray-50 transition-all">
+            <input type="checkbox" class="w-4 h-4 accent-purple-600 shrink-0" data-field="esc_complaints" onchange="toggleCheckItem(this); autoSave()">
+            <span class="text-sm text-gray-700">Complaints or frustrated customers</span>
+          </label>
+          <label class="check-item flex items-center gap-3 p-3 rounded-lg border border-gray-100 cursor-pointer hover:bg-gray-50 transition-all">
+            <input type="checkbox" class="w-4 h-4 accent-purple-600 shrink-0" data-field="esc_technical" onchange="toggleCheckItem(this); autoSave()">
+            <span class="text-sm text-gray-700">Technical issues requiring expertise</span>
+          </label>
+          <label class="check-item flex items-center gap-3 p-3 rounded-lg border border-gray-100 cursor-pointer hover:bg-gray-50 transition-all">
+            <input type="checkbox" class="w-4 h-4 accent-purple-600 shrink-0" data-field="esc_highvalue" onchange="toggleCheckItem(this); autoSave()">
+            <span class="text-sm text-gray-700">High-value sales opportunities</span>
+          </label>
+          <label class="check-item flex items-center gap-3 p-3 rounded-lg border border-gray-100 cursor-pointer hover:bg-gray-50 transition-all">
+            <input type="checkbox" class="w-4 h-4 accent-purple-600 shrink-0" data-field="esc_outside" onchange="toggleCheckItem(this); autoSave()">
+            <span class="text-sm text-gray-700">Requests outside your service area</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Custom Escalation Rules -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-6">
+        <h3 class="font-semibold text-tsai-navy mb-4">Your Custom Escalation Rules</h3>
+        <div class="space-y-5">
+          <div class="p-4 bg-gray-50 rounded-xl">
+            <label class="text-sm font-medium text-gray-700 block mb-2">Rule 1</label>
+            <input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm mb-2" placeholder="When this happens..." data-field="rule1_trigger" oninput="autoSave()">
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-gray-400 whitespace-nowrap">Hand off to:</span>
+              <input type="text" class="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="e.g., Sales Manager, Support Lead" data-field="rule1_handoff" oninput="autoSave()">
+            </div>
+          </div>
+          <div class="p-4 bg-gray-50 rounded-xl">
+            <label class="text-sm font-medium text-gray-700 block mb-2">Rule 2</label>
+            <input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm mb-2" placeholder="When this happens..." data-field="rule2_trigger" oninput="autoSave()">
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-gray-400 whitespace-nowrap">Hand off to:</span>
+              <input type="text" class="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="e.g., Owner, Team Lead" data-field="rule2_handoff" oninput="autoSave()">
+            </div>
+          </div>
+          <div class="p-4 bg-gray-50 rounded-xl">
+            <label class="text-sm font-medium text-gray-700 block mb-2">Rule 3</label>
+            <input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm mb-2" placeholder="When this happens..." data-field="rule3_trigger" oninput="autoSave()">
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-gray-400 whitespace-nowrap">Hand off to:</span>
+              <input type="text" class="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="e.g., Specialist, On-call staff" data-field="rule3_handoff" oninput="autoSave()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+        <p class="text-sm text-green-800 font-medium">✅ <strong>Outcome:</strong> Clear boundaries that protect your brand while maximizing automation.</p>
+      </div>
+
+      <div class="flex justify-between">
+        <button onclick="goTo('activity3')" class="text-sm text-gray-400 hover:text-gray-600 transition-colors">← Activity 3</button>
+        <button onclick="goTo('activity5')" class="bg-tsai-accent hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-all text-sm">
+          Activity 5: Success Scorecard →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ACTIVITY 5: SUCCESS SCORECARD ==================== -->
+    <section id="activity5" class="activity-section fade-in">
+      <div class="mb-6">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="w-10 h-10 rounded-xl bg-green-100 text-green-600 flex items-center justify-center text-lg font-bold">5</span>
+          <div>
+            <h2 class="text-xl md:text-2xl font-bold text-tsai-navy">Success Scorecard</h2>
+            <p class="text-xs text-gray-400">6-8 minutes</p>
+          </div>
+        </div>
+        <p class="text-gray-600 text-sm mt-2">How will you <strong>MEASURE</strong> if your automation is working?</p>
+      </div>
+
+      <div class="bg-blue-50 rounded-xl p-4 mb-6">
+        <h3 class="text-xs font-bold text-tsai-accent uppercase tracking-wide mb-2">Your Steps</h3>
+        <ol class="text-sm text-gray-600 space-y-1">
+          <li>1. Set baseline metrics (where you are today)</li>
+          <li>2. Define 30-day goals (where you want to be)</li>
+          <li>3. Track progress weekly</li>
+        </ol>
+      </div>
+
+      <!-- KPI Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-6">
+        <h3 class="font-semibold text-tsai-navy mb-4">Your Key Performance Indicators</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-gray-200">
+                <th class="text-left py-2 px-2 text-xs text-gray-500 font-medium">Metric</th>
+                <th class="text-left py-2 px-2 text-xs text-gray-500 font-medium w-1/3">Current</th>
+                <th class="text-left py-2 px-2 text-xs text-gray-500 font-medium w-1/3">30-Day Goal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-gray-50">
+                <td class="py-3 px-2 text-gray-700 font-medium text-xs sm:text-sm">Average response time</td>
+                <td class="py-3 px-2"><input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" placeholder="e.g., 4 hours" data-field="kpi_response_current" oninput="autoSave()"></td>
+                <td class="py-3 px-2"><input type="text" class="w-full border border-green-200 rounded-lg px-3 py-1.5 text-sm bg-green-50" placeholder="e.g., under 5 min" data-field="kpi_response_goal" oninput="autoSave()"></td>
+              </tr>
+              <tr class="border-b border-gray-50">
+                <td class="py-3 px-2 text-gray-700 font-medium text-xs sm:text-sm">After-hours leads captured</td>
+                <td class="py-3 px-2"><input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" placeholder="e.g., 2/week" data-field="kpi_leads_current" oninput="autoSave()"></td>
+                <td class="py-3 px-2"><input type="text" class="w-full border border-green-200 rounded-lg px-3 py-1.5 text-sm bg-green-50" placeholder="e.g., 10/week" data-field="kpi_leads_goal" oninput="autoSave()"></td>
+              </tr>
+              <tr class="border-b border-gray-50">
+                <td class="py-3 px-2 text-gray-700 font-medium text-xs sm:text-sm">FAQ questions handled by AI</td>
+                <td class="py-3 px-2"><input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" placeholder="e.g., 0%" data-field="kpi_faq_current" oninput="autoSave()"></td>
+                <td class="py-3 px-2"><input type="text" class="w-full border border-green-200 rounded-lg px-3 py-1.5 text-sm bg-green-50" placeholder="e.g., 60%" data-field="kpi_faq_goal" oninput="autoSave()"></td>
+              </tr>
+              <tr class="border-b border-gray-50">
+                <td class="py-3 px-2 text-gray-700 font-medium text-xs sm:text-sm">Customer satisfaction score</td>
+                <td class="py-3 px-2"><input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" placeholder="e.g., 3.5/5" data-field="kpi_csat_current" oninput="autoSave()"></td>
+                <td class="py-3 px-2"><input type="text" class="w-full border border-green-200 rounded-lg px-3 py-1.5 text-sm bg-green-50" placeholder="e.g., 4.5/5" data-field="kpi_csat_goal" oninput="autoSave()"></td>
+              </tr>
+              <tr>
+                <td class="py-3 px-2 text-gray-700 font-medium text-xs sm:text-sm">Leads → appointments</td>
+                <td class="py-3 px-2"><input type="text" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm" placeholder="e.g., 15%" data-field="kpi_convert_current" oninput="autoSave()"></td>
+                <td class="py-3 px-2"><input type="text" class="w-full border border-green-200 rounded-lg px-3 py-1.5 text-sm bg-green-50" placeholder="e.g., 35%" data-field="kpi_convert_goal" oninput="autoSave()"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 90-Day Vision -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-6">
+        <h3 class="font-semibold text-tsai-navy mb-2">Your 90-Day Vision</h3>
+        <p class="text-xs text-gray-400 mb-3">In 90 days, my automated customer service will...</p>
+        <textarea class="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm min-h-[120px] resize-y" placeholder="Describe what success looks like for your business in 90 days. Be specific about the impact on revenue, time savings, customer experience, and growth..." data-field="vision_90day" oninput="autoSave()"></textarea>
+      </div>
+
+      <div class="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+        <p class="text-sm text-green-800 font-medium">✅ <strong>Outcome:</strong> A measurement system that proves your ROI.</p>
+      </div>
+
+      <!-- Completion CTA -->
+      <div class="bg-gradient-to-br from-tsai-navy to-tsai-blue rounded-2xl p-6 md:p-8 text-white text-center mb-6">
+        <div class="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <svg class="w-7 h-7 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <h3 class="text-xl font-bold mb-2">You Did It! 🎉</h3>
+        <p class="text-blue-200 text-sm mb-6">You now have the tools. Time to put them to work.</p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <button onclick="exportPDF()" class="bg-white text-tsai-navy font-semibold px-6 py-3 rounded-xl hover:bg-blue-50 transition-colors text-sm flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Download My Workbook (PDF)
+          </button>
+          <button onclick="emailResults()" class="bg-green-500 text-white font-semibold px-6 py-3 rounded-xl hover:bg-green-600 transition-colors text-sm flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            Email My Results
+          </button>
+        </div>
+        <div class="mt-6 pt-6 border-t border-white/20">
+          <p class="text-sm font-semibold mb-1">Your Next Step</p>
+          <p class="text-blue-200 text-xs mb-3">Book your FREE strategy call</p>
+          <a href="https://TotalSuccessAI.com/strategy" target="_blank" class="inline-block bg-tsai-accent hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl transition-colors text-sm">
+            TotalSuccessAI.com/strategy →
+          </a>
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button onclick="goTo('activity4')" class="text-sm text-gray-400 hover:text-gray-600 transition-colors">← Activity 4</button>
+        <span class="text-sm text-gray-300">You've completed all activities!</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-tsai-navy text-white py-6 mt-12 no-print">
+    <div class="max-w-5xl mx-auto px-4 text-center">
+      <div class="flex items-center justify-center gap-2 mb-2">
+        <div class="w-7 h-7 bg-tsai-accent rounded-lg flex items-center justify-center font-bold text-[10px]">TSAI</div>
+        <span class="font-semibold text-sm">Total Success AI</span>
+      </div>
+      <p class="text-xs text-blue-300">Brett Lechtenberg & Manny Torres</p>
+      <p class="text-xs text-blue-400 mt-1">
+        <a href="https://TotalSuccessAI.com" target="_blank" class="hover:text-white transition-colors">TotalSuccessAI.com</a>
+        &nbsp;·&nbsp;
+        <a href="tel:801-718-3851" class="hover:text-white transition-colors">801-718-3851</a>
+      </p>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // ===== STATE =====
+    const STORAGE_KEY = 'tsai_workshop_data';
+    let currentSection = 'welcome';
+    const sections = ['welcome', 'activity1', 'activity2', 'activity3', 'activity4', 'activity5'];
+
+    // ===== INIT =====
+    document.addEventListener('DOMContentLoaded', () => {
+      buildFAQList();
+      loadSaved();
+      updateProgress();
+    });
+
+    // ===== NAVIGATION =====
+    function goTo(sectionId) {
+      // Hide all sections
+      document.querySelectorAll('.activity-section').forEach(s => s.classList.remove('active'));
+      // Show target
+      const target = document.getElementById(sectionId);
+      if (target) {
+        target.classList.add('active');
+        target.classList.remove('fade-in');
+        void target.offsetWidth; // trigger reflow
+        target.classList.add('fade-in');
+      }
+      currentSection = sectionId;
+
+      // Update nav
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('bg-blue-50', 'text-tsai-accent', 'font-semibold');
+        if (btn.dataset.section === sectionId) {
+          btn.classList.add('bg-blue-50', 'text-tsai-accent', 'font-semibold');
+        }
+      });
+
+      // Scroll to top
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      updateProgress();
+    }
+
+    // ===== FAQ LIST BUILDER =====
+    function buildFAQList() {
+      const container = document.getElementById('faqList');
+      for (let i = 1; i <= 10; i++) {
+        const div = document.createElement('div');
+        div.className = 'flex items-start gap-2';
+        div.innerHTML = `
+          <span class="w-6 h-6 rounded-full ${i <= 5 ? 'bg-amber-100 text-amber-600' : 'bg-gray-100 text-gray-500'} flex items-center justify-center text-xs font-bold shrink-0 mt-1.5">${i}</span>
+          <input type="text" class="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="What question do customers ask?" data-field="faq_${i}" oninput="autoSave()">
+          <button class="star-btn text-gray-300 text-xl mt-1 shrink-0" onclick="toggleStar(this, ${i})" data-starred="false" data-field="faq_star_${i}" title="Star = ready to automate">★</button>
+        `;
+        container.appendChild(div);
+      }
+    }
+
+    function toggleStar(btn, num) {
+      const isStarred = btn.dataset.starred === 'true';
+      btn.dataset.starred = isStarred ? 'false' : 'true';
+      btn.classList.toggle('starred', !isStarred);
+      btn.classList.toggle('text-gray-300', isStarred);
+      autoSave();
+    }
+
+    // ===== CHECK ITEMS =====
+    function toggleCheckItem(checkbox) {
+      const label = checkbox.closest('.check-item');
+      label.classList.toggle('checked', checkbox.checked);
+    }
+
+    // ===== CALCULATOR =====
+    function calculateLoss() {
+      const inquiries = parseFloat(document.querySelector('[data-field="calc_inquiries"]')?.value) || 0;
+      const coldPct = parseFloat(document.querySelector('[data-field="calc_cold_pct"]')?.value) || 0;
+      const value = parseFloat(document.querySelector('[data-field="calc_value"]')?.value) || 0;
+
+      const coldLeadsPerWeek = inquiries * (coldPct / 100);
+      const monthlyLoss = coldLeadsPerWeek * value * 4.33; // avg weeks per month
+
+      const resultEl = document.getElementById('revenueResult');
+      if (inquiries && coldPct && value) {
+        resultEl.textContent = '$' + Math.round(monthlyLoss).toLocaleString();
+        resultEl.closest('.calc-result').classList.add('border-red-400', 'bg-red-100');
+        resultEl.closest('.calc-result').classList.remove('border-red-200', 'bg-red-50');
+      } else {
+        resultEl.textContent = '$—';
+        resultEl.closest('.calc-result').classList.remove('border-red-400', 'bg-red-100');
+        resultEl.closest('.calc-result').classList.add('border-red-200', 'bg-red-50');
+      }
+    }
+
+    // ===== PROGRESS =====
+    function updateProgress() {
+      let filled = 0;
+      let total = 0;
+
+      // Count all text/number inputs and textareas (except participant info)
+      document.querySelectorAll('[data-field]').forEach(el => {
+        if (el.tagName === 'BUTTON') return; // skip star buttons for count
+        total++;
+        if (el.type === 'checkbox') {
+          if (el.checked) filled++;
+        } else if (el.value && el.value.trim()) {
+          filled++;
+        }
+      });
+
+      const pct = total > 0 ? Math.round((filled / total) * 100) : 0;
+      document.getElementById('progressBar').style.width = pct + '%';
+      document.getElementById('progressText').textContent = pct + '% Complete';
+
+      // Update nav dots
+      updateNavDots();
+    }
+
+    function updateNavDots() {
+      sections.forEach((sec, i) => {
+        if (i === 0) return; // skip welcome
+        const secEl = document.getElementById(sec);
+        if (!secEl) return;
+        const inputs = secEl.querySelectorAll('[data-field]:not(button)');
+        let filled = 0;
+        inputs.forEach(el => {
+          if (el.type === 'checkbox' ? el.checked : (el.value && el.value.trim())) filled++;
+        });
+        const navNum = document.querySelectorAll('.nav-num')[i - 1];
+        if (navNum && filled > 0 && filled >= inputs.length * 0.5) {
+          navNum.classList.remove('bg-gray-300');
+          navNum.classList.add('bg-green-500');
+        } else if (navNum && filled > 0) {
+          navNum.classList.remove('bg-gray-300');
+          navNum.classList.add('bg-tsai-accent');
+        }
+      });
+    }
+
+    // ===== AUTO-SAVE =====
+    function autoSave() {
+      const data = {};
+
+      // Save all data-field elements
+      document.querySelectorAll('[data-field]').forEach(el => {
+        const key = el.dataset.field;
+        if (el.tagName === 'BUTTON') {
+          data[key] = el.dataset.starred === 'true';
+        } else if (el.type === 'checkbox') {
+          data[key] = el.checked;
+        } else {
+          data[key] = el.value;
+        }
+      });
+
+      // Save participant info
+      data._name = document.getElementById('participantName')?.value || '';
+      data._business = document.getElementById('businessName')?.value || '';
+      data._email = document.getElementById('participantEmail')?.value || '';
+      data._section = currentSection;
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+
+      // Update save status
+      const status = document.getElementById('saveStatus');
+      status.textContent = 'Saving...';
+      setTimeout(() => { status.textContent = 'Auto-saved ✓'; }, 500);
+
+      updateProgress();
+    }
+
+    function loadSaved() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+
+      try {
+        const data = JSON.parse(raw);
+
+        // Restore participant info
+        if (data._name) document.getElementById('participantName').value = data._name;
+        if (data._business) document.getElementById('businessName').value = data._business;
+        if (data._email) document.getElementById('participantEmail').value = data._email;
+
+        // Restore all fields
+        document.querySelectorAll('[data-field]').forEach(el => {
+          const key = el.dataset.field;
+          if (!(key in data)) return;
+
+          if (el.tagName === 'BUTTON') {
+            el.dataset.starred = data[key] ? 'true' : 'false';
+            el.classList.toggle('starred', data[key]);
+            el.classList.toggle('text-gray-300', !data[key]);
+          } else if (el.type === 'checkbox') {
+            el.checked = data[key];
+            if (data[key]) toggleCheckItem(el);
+          } else {
+            el.value = data[key];
+          }
+        });
+
+        // Restore section
+        if (data._section) goTo(data._section);
+
+        // Recalculate
+        calculateLoss();
+        updateProgress();
+      } catch (e) {
+        console.warn('Failed to load saved data:', e);
+      }
+    }
+
+    // ===== PDF EXPORT =====
+    function exportPDF() {
+      // Show all sections for PDF
+      const allSections = document.querySelectorAll('.activity-section');
+      allSections.forEach(s => {
+        s.style.display = 'block';
+        s.classList.add('active');
+      });
+
+      const name = document.getElementById('participantName')?.value || 'Workshop';
+      const element = document.getElementById('mainContent');
+
+      const opt = {
+        margin: [10, 10, 10, 10],
+        filename: `Customer-Service-Workbook-${name.replace(/\s+/g, '-')}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      };
+
+      html2pdf().set(opt).from(element).save().then(() => {
+        // Restore view
+        allSections.forEach(s => {
+          s.style.display = '';
+          s.classList.remove('active');
+        });
+        document.getElementById(currentSection).classList.add('active');
+      });
+    }
+
+    // ===== EMAIL =====
+    function emailResults() {
+      const name = document.getElementById('participantName')?.value || '';
+      const business = document.getElementById('businessName')?.value || '';
+      const email = document.getElementById('participantEmail')?.value || '';
+
+      // Gather all responses
+      let body = `CUSTOMER SERVICE THAT NEVER CLOSES - Workshop Results\n`;
+      body += `Name: ${name}\nBusiness: ${business}\n\n`;
+
+      // Activity 1
+      body += `═══ ACTIVITY 1: RESPONSE TIME AUDIT ═══\n`;
+      const channels = ['website', 'phone_biz', 'phone_after', 'social', 'email'];
+      const channelNames = ['Website contact form', 'Phone (business hours)', 'Phone (after hours)', 'Social media/DMs', 'Email inquiries'];
+      channels.forEach((c, i) => {
+        const val = document.querySelector(`[data-field="channel_${c}"]`)?.value || '(not filled)';
+        const flagged = document.querySelector(`[data-field="flag_${c}"]`)?.checked ? ' ⚠️ OVER 1HR' : '';
+        body += `  ${channelNames[i]}: ${val}${flagged}\n`;
+      });
+      const inquiries = document.querySelector('[data-field="calc_inquiries"]')?.value || '—';
+      const coldPct = document.querySelector('[data-field="calc_cold_pct"]')?.value || '—';
+      const custValue = document.querySelector('[data-field="calc_value"]')?.value || '—';
+      const loss = document.getElementById('revenueResult')?.textContent || '$—';
+      body += `\n  Lead Loss Calculator:\n  Inquiries/week: ${inquiries}\n  % going cold: ${coldPct}%\n  Avg customer value: $${custValue}\n  ESTIMATED MONTHLY LOSS: ${loss}\n\n`;
+
+      // Activity 2
+      body += `═══ ACTIVITY 2: THE FAQ GOLDMINE ═══\n`;
+      for (let i = 1; i <= 10; i++) {
+        const val = document.querySelector(`[data-field="faq_${i}"]`)?.value || '';
+        const starred = document.querySelector(`[data-field="faq_star_${i}"]`)?.dataset.starred === 'true' ? ' ⭐' : '';
+        if (val) body += `  ${i}. ${val}${starred}\n`;
+      }
+      body += `\n`;
+
+      // Activity 3
+      body += `═══ ACTIVITY 3: CONVERSATION FLOW ═══\n`;
+      body += `  Greeting: ${document.querySelector('[data-field="flow_greeting"]')?.value || '(not filled)'}\n`;
+      body += `  Menu Options: ${document.querySelector('[data-field="flow_menu"]')?.value || '(not filled)'}\n`;
+      body += `  #1 FAQ Answer: ${document.querySelector('[data-field="flow_faq1"]')?.value || '(not filled)'}\n`;
+      body += `  CTA: ${document.querySelector('[data-field="flow_cta"]')?.value || '(not filled)'}\n\n`;
+
+      // Activity 4
+      body += `═══ ACTIVITY 4: ESCALATION PROTOCOL ═══\n`;
+      const escTriggers = ['pricing', 'complaints', 'technical', 'highvalue', 'outside'];
+      const escNames = ['Complex pricing', 'Complaints', 'Technical issues', 'High-value sales', 'Outside service area'];
+      escTriggers.forEach((t, i) => {
+        const checked = document.querySelector(`[data-field="esc_${t}"]`)?.checked ? '✓' : '○';
+        body += `  ${checked} ${escNames[i]}\n`;
+      });
+      body += `\n  Custom Rules:\n`;
+      for (let i = 1; i <= 3; i++) {
+        const trigger = document.querySelector(`[data-field="rule${i}_trigger"]`)?.value || '';
+        const handoff = document.querySelector(`[data-field="rule${i}_handoff"]`)?.value || '';
+        if (trigger) body += `  Rule ${i}: ${trigger} → ${handoff}\n`;
+      }
+      body += `\n`;
+
+      // Activity 5
+      body += `═══ ACTIVITY 5: SUCCESS SCORECARD ═══\n`;
+      const metrics = ['response', 'leads', 'faq', 'csat', 'convert'];
+      const metricNames = ['Avg response time', 'After-hours leads captured', 'FAQ handled by AI', 'Customer satisfaction', 'Leads → appointments'];
+      metrics.forEach((m, i) => {
+        const current = document.querySelector(`[data-field="kpi_${m}_current"]`)?.value || '—';
+        const goal = document.querySelector(`[data-field="kpi_${m}_goal"]`)?.value || '—';
+        body += `  ${metricNames[i]}: ${current} → ${goal}\n`;
+      });
+      const vision = document.querySelector('[data-field="vision_90day"]')?.value || '';
+      if (vision) body += `\n  90-Day Vision: ${vision}\n`;
+
+      body += `\n═══════════════════════════\nNext Step: Book your FREE strategy call at TotalSuccessAI.com/strategy\n`;
+
+      // Open mailto
+      const subject = encodeURIComponent(`My Workshop Results: Customer Service That Never Closes — ${business || name}`);
+      const mailBody = encodeURIComponent(body);
+      const mailto = `mailto:${email}?subject=${subject}&body=${mailBody}`;
+
+      window.location.href = mailto;
+    }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "customer-service-workshop",
+  "version": "1.0.0",
+  "description": "Interactive workshop workbook for Customer Service That Never Closes by Total Success AI",
+  "private": true,
+  "scripts": {
+    "dev": "npx serve public",
+    "start": "npx serve public"
+  },
+  "author": "Total Success AI <info@totalsuccessai.com>",
+  "license": "MIT",
+  "homepage": "https://TotalSuccessAI.com"
+}
